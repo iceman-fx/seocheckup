@@ -1,0 +1,6 @@
+{
+    "name": "icemanfx/seocheckup",
+    "description": "SEO-CheckUp für REDAXO: prüft SEO-Kriterien der Livedaten eines Artikels, mit Sidebar, Detailansicht, SERP-Vorschau und Übersicht aller Artikel (REDAXO 6, Branch rex6). Dieser Branch ist die REDAXO-5-Version.",
+    "license": "MIT",
+    "type": "redaxo-addon"
+}
