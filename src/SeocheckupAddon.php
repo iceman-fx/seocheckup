@@ -29,6 +29,8 @@ final class SeocheckupAddon extends Addon
 {
     public const string PERM = 'seocheckup[]';
     public const string PERM_CONFIG = 'seocheckup[config]';
+    /** nur das Panel in der Sidebar des Artikels, ohne Menüseite, Übersicht, Dubletten und "Alle prüfen" */
+    public const string PERM_SIDEBAR = 'seocheckup[sidebar_only]';
     public const string TABLE = 'rex_seocheckup';
 
     /** Vorgaben (Schlüssel wie unter REDAXO 5), Stopwörter kommen aus data/stopwords.txt */
@@ -55,6 +57,7 @@ final class SeocheckupAddon extends Addon
 
         Permission::register(self::PERM);
         Permission::register(self::PERM_CONFIG);
+        Permission::register(self::PERM_SIDEBAR);
 
         // Änderungen am Artikel merken, damit ein Ergebnis als veraltet erkannt wird (auch ohne Berechtigung des ändernden Benutzers)
         Extension::register(ArticleContentUpdated::class, static function (ArticleContentUpdated $ep): string {
@@ -73,14 +76,13 @@ final class SeocheckupAddon extends Addon
             return $ep->subject;
         });
 
-        $user = Core::getUser();
-        if (null === $user || !$user->hasPerm(self::PERM)) {
+        if (!self::maySidebar()) {
             return;
         }
 
         $page = Request::request('page', 'string');
         $onContent = str_starts_with($page, 'content/');
-        $onAddon = 'seocheckup' === explode('/', $page)[0];
+        $onAddon = 'seocheckup' === explode('/', $page)[0] && Core::getUser()?->hasPerm(self::PERM);
         if ($onContent || $onAddon) {
             Asset::addCssFile($this->getAssetsUrl('seocheckup.css'));
             Asset::addJsFile($this->getAssetsUrl('seocheckup.js'));
@@ -94,6 +96,14 @@ final class SeocheckupAddon extends Addon
             $level = 'checked' === (Service::config()['be_seo_sidebar_priority'] ?? '') ? ExtensionLevel::Late : ExtensionLevel::Early;
             Extension::register(ContentPageSidebar::class, static fn (ContentPageSidebar $ep): string => Sidebar::render($ep), $level);
         }
+    }
+
+    /** Sidebar im Artikel: das Recht "seocheckup" schließt das Recht "sidebar_only" ein. */
+    public static function maySidebar(): bool
+    {
+        $user = Core::getUser();
+
+        return null !== $user && ($user->hasPerm(self::PERM) || $user->hasPerm(self::PERM_SIDEBAR));
     }
 
     /** Darf der aktuelle Benutzer diesen Artikel in dieser Sprache sehen (Sprach- und Strukturrechte)? */

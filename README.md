@@ -20,6 +20,7 @@ Der Abruf der Seiten nutzt die Basis-Adresse der Website (`REX_BASE_URL`), sonst
 Hinweise
 --------
 - Geprüft wird die Liveversion eines Artikels.
+- Rechte: `seocheckup[]` (Übersicht und Sidebar), `seocheckup[sidebar_only]` (nur die Sidebar im Artikel) und `seocheckup[config]` (Einstellungen).
 - Der URL-Addon-Modus der Version für REDAXO 5 ist nicht enthalten.
 - Ergebnisse liegen in der Tabelle `rex_seocheckup`. Änderungen am Artikel (Inhalt, Status, Daten) werden dort vermerkt, damit ein Ergebnis als veraltet erkannt wird.
 - Artikel und Ergebnisse sind je nach Sprach- und Strukturrechten des Benutzers sichtbar.

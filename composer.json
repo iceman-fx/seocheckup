@@ -1,6 +1,6 @@
 {
     "name": "icemanfx/seocheckup",
-    "version": "2.0.0-beta.1",
+    "version": "2.0.0-beta.2",
     "description": "SEO-CheckUp: Analyse wichtiger SEO-Kriterien der Livedaten eines Artikels, in der Sidebar und als Übersicht, für REDAXO 6",
     "type": "redaxo-addon",
     "keywords": [

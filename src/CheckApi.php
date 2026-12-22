@@ -24,7 +24,7 @@ final class CheckApi extends ApiFunction
     public function execute(): Result
     {
         $user = Core::getUser();
-        if (null === $user || !$user->hasPerm(SeocheckupAddon::PERM)) {
+        if (null === $user || !SeocheckupAddon::maySidebar()) {
             self::send(['ok' => false, 'message' => 'Keine Berechtigung'], '403 Forbidden');
         }
 
@@ -36,6 +36,11 @@ final class CheckApi extends ApiFunction
             $users[$user->id] = Request::request('value', 'int') ? 1 : 0;
             $addon->setConfig('auto_users', $users);
             self::send(['ok' => true]);
+        }
+
+        // Übersicht, Dubletten und Massenprüfung gehören zum Recht "seocheckup", nicht zu "sidebar_only"
+        if (in_array($mode, ['list', 'ids', 'dups'], true) && !$user->hasPerm(SeocheckupAddon::PERM)) {
+            self::send(['ok' => false, 'message' => 'Keine Berechtigung'], '403 Forbidden');
         }
 
         if ('list' === $mode || 'ids' === $mode) {

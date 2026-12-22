@@ -17,7 +17,7 @@ final class Sidebar
     {
         $subject = (string) $ep->subject;
         $user = Core::getUser();
-        if (null === $user || !$user->hasPerm(SeocheckupAddon::PERM)) {
+        if (null === $user || !SeocheckupAddon::maySidebar()) {
             return $subject;
         }
 
