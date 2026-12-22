@@ -20,7 +20,7 @@ final class Sidebar
         $clang = (int) $params['clang'];
         $config = Service::config();
         $user = rex::getUser();
-        if (!$user || !$user->hasPerm('seocheckup[]')) {
+        if (!$user || !($user->hasPerm('seocheckup[]') || $user->hasPerm('seocheckup[sidebar_only]'))) {
             return $subject;
         }
 

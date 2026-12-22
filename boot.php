@@ -19,6 +19,7 @@ $mypage = $this->getProperty('package');
 	//Berechtigungen deklarieren
 	if (rex::isBackend() && is_object(rex::getUser())):
 		rex_perm::register($mypage.'[]');
+		rex_perm::register($mypage.'[sidebar_only]');		//nur das Panel in der Sidebar des Artikels, ohne Menüseite, Übersicht, Dubletten und "Alle prüfen"
 		//rex_perm::register($mypage.'[admin]');
 	endif;
 

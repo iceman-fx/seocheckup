@@ -20,7 +20,7 @@ class rex_api_a1544_seocheckup extends rex_api_function
     {
         $user = rex::getUser();
         $token = rex_csrf_token::factory('a1544_seocheckup');
-        if (!$user || !$user->hasPerm('seocheckup[]') || !$token->isValid()) {
+        if (!$user || !($user->hasPerm('seocheckup[]') || $user->hasPerm('seocheckup[sidebar_only]')) || !$token->isValid()) {
             self::send(['ok' => false, 'message' => 'Keine Berechtigung'], 403);
         }
 
@@ -33,6 +33,10 @@ class rex_api_a1544_seocheckup extends rex_api_function
         }
 
         $type = 'url' === rex_request('type', 'string') ? 'url' : 'article';
+        // Übersicht, Dubletten und Massenprüfung gehören zum Recht "seocheckup[]", nicht zu "sidebar_only"
+        if (in_array($mode, ['list', 'ids', 'dups'], true) && !$user->hasPerm('seocheckup[]')) {
+            self::send(['ok' => false, 'message' => 'Keine Berechtigung'], 403);
+        }
         if ('list' === $mode || 'ids' === $mode) {
             $result = ListQuery::fetch($type, [
                 'search' => rex_request('search', 'string'), 'order' => rex_request('order', 'string'), 'sort' => rex_request('sort', 'string'),

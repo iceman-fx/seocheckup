@@ -3,6 +3,9 @@ SEO-CheckUp
 
 Changelog
 ---------
+<b>Version 1.8.1</b>
+- Neues Recht `seocheckup[sidebar_only]`: nur das Panel in der Sidebar des Artikels, ohne Menüseite, Übersicht, Dubletten und "Alle prüfen". Das Recht `seocheckup[]` schließt die Sidebar weiter ein.
+
 <b>Version 1.8.0</b>
 - Neuer Aufbau mit Klassen (lib/): Abruf, Auswertung, einzelne Prüfgruppen und Speicherung getrennt; das Ergebnis liegt als JSON in der Datenbank (kein `serialize` mehr). Gespeicherte Ergebnisse von 1.7 werden beim nächsten Prüfen ersetzt.
 - Sidebar: zeigt zuerst das gespeicherte Ergebnis, prüft live nur bei Änderung des Artikels, veraltetem Stand oder per Klick (nicht mehr bei jedem Öffnen und jedem Neuladen). Schalter "Automatisch prüfen" je Benutzer. Anzeige "besser/schlechter" gegenüber der letzten Prüfung.
