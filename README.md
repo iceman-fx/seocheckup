@@ -10,14 +10,16 @@ Weitere Funktionen u.A.: Schnelltest in der Sidebar, Artikelübersicht mit allen
 
 Features
 --------
-- Schnelltest in der Sidebar des Artikels
-- Anzeige des Ergebnisses bei zugeklapptem Sidebar-Panel
+- Schnelltest in der Sidebar des Artikels: zeigt zuerst das gespeicherte Ergebnis und prüft live nur bei Änderungen (Schalter "Automatisch prüfen" je Benutzer, Anzeige besser/schlechter)
+- Detailansicht mit Reitern (Übersicht, Inhalt, Technik, Keyword) und SERP-Vorschau mit echter Pixelbreite (Desktop/Mobil)
+- WDF-Liste mit Graph
 - Test auf Fokus-Keyword(s)
-- SERP-Snippet
-- Konfiguration von Sidebar-Panel & Prüfkriterien
-- Konfigurierbare Übersichtsseite aller Artikel (nach Sprachen sortiert) mit Testfunktion
+- Übersichtsseite aller Artikel mit Suche und Sortierung; "Alle prüfen" als Warteschlange (einzeln, mit Pause, Stopp und Fortschritt)
+- Auswertung doppelter Titel, Beschreibungen und H1 (auch als Hinweis in der Sidebar)
+- Schutz des Servers: nur ein Abruf gleichzeitig, Pause je Artikel, Zeitlimit, Schutzpause nach Serverfehlern
+- Konfiguration von Sidebar, Prüfkriterien und Grenzwerten
 - Auslesen der Daten über den Quelltext der Liveversion des Artikels sowie - sofern vorhanden - aus yRewrite
-- Hinweis auf Artikelstatus sowie vorhandene Weiterleitung (rex_redirect)
+- Hinweis auf Artikelstatus sowie vorhandene Weiterleitung
 
 Prüfkriterien
 -------------
@@ -29,7 +31,8 @@ Prüfkriterien
 - Content (Länge, Vorhandensein der Wörter aus Seitentitel & H1)
 - Bold/Strong-Tags (Vorhandensein, Anzahl, Länge, leere Tags)
 - Bilder (Vorhandensein, leere ALT-Attribute)
-- Verlinkungen (Vorhandensein)
+- Verlinkungen (Vorhandensein, leere oder nichtssagende Linktexte)
+- Technik (noindex/robots, Canonical, Sprache, Viewport, OpenGraph-Bild, strukturierte Daten)
 - URL-Länge/-Tiefe
 .
 - Fokus-Keyword im Seitentitel

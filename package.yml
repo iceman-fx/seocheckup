@@ -1,7 +1,7 @@
 # Alle hier gesetzten Werte können über $addon->getProperty($key) abgefragt werden
 
 package: seocheckup
-version: '1.7.0'
+version: '1.8.0'
 author: Falko Müller
 supportpage: https://github.com/iceman-fx/seocheckup
 
@@ -17,3 +17,5 @@ page:
 
 requires:
     redaxo: '^5.12.0'
+    php:
+        version: '>=7.4'

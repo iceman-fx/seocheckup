@@ -2,228 +2,147 @@
 /*
 	Redaxo-Addon SEO-CheckUp
 	Verwaltung: Hilfe
-	v1.5
-	by Falko Müller @ 2019-2021
+	v1.8
+	by Falko Müller @ 2019-2026
 	package: redaxo5
 */
+
+/** @var rex_addon $this */
 ?>
 
 <style>
-.faq { margin: 0px !important; cursor: pointer; }
-.faq + div { margin: 0px 0px 15px; }
+.sc-help h3 { margin-top: 0; }
+.sc-help .panel-body > *:last-child { margin-bottom: 0; }
+.sc-help dl.sc-defs { margin: 0; }
+.sc-help dl.sc-defs dt { font-weight: 600; margin-top: 12px; }
+.sc-help dl.sc-defs dt:first-child { margin-top: 0; }
+.sc-help dl.sc-defs dd { margin: 2px 0 0; opacity: .85; }
+.sc-help details { border-top: 1px solid rgba(128, 128, 128, .25); padding: 10px 0; }
+.sc-help details:first-of-type { border-top: 0; padding-top: 0; }
+.sc-help summary { cursor: pointer; font-weight: 600; }
+.sc-help details p { margin: 8px 0 0; }
+.sc-help .sc-pill { display: inline-block; padding: 0 8px; border-radius: 9px; font-size: 11px; font-weight: 600; color: #fff; }
+.sc-help .sc-pill.ok { background: #3bb594; } .sc-help .sc-pill.warn { background: #e0a526; } .sc-help .sc-pill.error { background: #d9534f; } .sc-help .sc-pill.info { background: #5791ce; }
 </style>
 
-<section class="rex-page-section">
-	<div class="panel panel-default">
+<section class="rex-page-section sc-help">
+<div class="row">
 
-		<header class="panel-heading"><div class="panel-title"><?php echo $this->i18n('a1544_head_help'); ?></div></header>
-        
-		<div class="panel-body">
-			<div class="rex-docs">
-				<div class="rex-docs-sidebar">
-                	<nav class="rex-nav-toc">
-                    	<ul>
-                        	<li><a href="#default"><?php echo $this->i18n('a1544_default'); ?></a>
-                            <li><a href="#urlcheckup"><?php echo $this->i18n('a1544_urlcheckup'); ?></a>
-                            <li><a href="#seo"><?php echo $this->i18n('a1544_config'); ?></a>
-                            <li><a href="#faq">FAQ</a>
-                      </ul>
-                    </nav>
-        	    </div>
-                
-				<div class="rex-docs-content">
-                
-					<h1>Addon: <?php echo $this->i18n('a1544_title'); ?></h1>
+	<div class="col-lg-6">
 
-					<p>Mit dieser Erweiterung binden Sie einen SEO-Schnelltest in das Backend von Redaxo ein.<br>
-					  Dieser Schnelltest analysiert den jeweiligen Artikel auf wichtige SEO-Optimierungen und informiert Sie über den aktuellen Status.
-					</p>
-<p>&nbsp;</p>
-                  <h2>Erklärung wichtiger Eigenschaften</h2>
-              
-              
-                    
-                    <!-- Allgemein (Artikel-Checkup) -->
-                    <a name="default"></a>
-                    <h3>Bereich &quot;<?php echo $this->i18n('a1544_default'); ?>&quot;:</h3>
-                  <p>In diesem Bereich können Sie die SEO-Analysen für alle Artikel der Homepage durchgeführen.</p>
-                  <p>Zur Analyse des entsprechenden Artikels klicken Sie auf die Aktualisieren-Schaltfläche hinter dem Eingabefeld für das Fokus-Keyword.<br>
-                    Sofern ein Fokus-Keyword* hinterlegt wird, umfasst die Analyse zusätzliche Prüfungen zur Verteilung des Suchbegriffes innerhalb von wichtigen SEO-Parametern.</p>
-                  <p>Zu den Analysen gehören u.A. (je nach Konfiguration): </p>
-                  <ul>
-                    <li>der Seitentitel (&lt;title&gt;)</li>
-                      <li>die Seitenbeschreibung (&lt;meta description&gt;)</li>
-                      <li>die H1-Überschrift</li>
-                      <li>die Überschriftenstruktur</li>
-                      <li>das Vorkommen des Fokus-Keywords in den einzelnen Bereichen</li>
-                      <li>die Keyword-Dichte und die WDF-Kalkulation</li>
-                      <li>das Vorhandensein von Bildern und Verlinkungen</li>
-                      <li>die WDF-Kalkulation</li>
-                      <li>der Flesch-Wert des Seiteninhaltes</li>
-                  </ul>
-                  <p><br>
-                  Um die Analyse des jeweiligen Artikels zu starten, klicken Sie auf die Aktualisieren-Schaltfläche hinter dem Eingabefeld für das Fokus-Keyword.                  Nach Abschluss der Analyse erscheint das Ergebnis in der Übersicht.<br>
-                  Weitere Informationen können über die Details-Schaltfläche angezeigt werden.</p>
-<p>&nbsp;</p>
-                  <p><strong>Hinweis:</strong><br>
-Die Prüfung wird mit der Liveversion des Artikels durchgeführt, so dass ein geänderter Artikel für eine korrekte Analyse live geschalten werden muss.</p>
-<p>* Fokus-Keyword = der Suchbegriff, auf welchen der jeweilige Artikel optimiert wird/wurde</p>
-<p>&nbsp;</p>
-              
-              
-                    
-                    <!-- URL-Addon-Checkup -->
-                    <a name="urlcheckup"></a>
-                    <h3>Bereich &quot;<?php echo $this->i18n('a1544_urlcheckup'); ?>&quot;:</h3>
-                  <p>In diesem Bereich können Sie die SEO-Analysen für alle generierten URLs des URL-Addon (ab Version 2) durchgeführen.<br>
-                  Die Analysen umfassen dabei den Umfang des Artikel-CheckUp, mit Ausnahme der mehrfachen Nutzung des Fokus-Keyword innerhalb der gesamten Webseite.</p>
-                  <p>                    Um die Analyse der jeweiligen URL zu starten, klicken Sie auf die Aktualisieren-Schaltfläche hinter dem Eingabefeld für das Fokus-Keyword. 
-                  Nach Abschluss der Analyse erscheint das Ergebnis in der Übersicht.<br>
-                  Weitere Informationen können über die Details-Schaltfläche angezeigt werden.</p>
-                  <p><strong>Beachten Sie:</strong><br>
-                    <strong>Alle gespeicherten CheckUp-Werte der  jeweilgen URL (Fokus-Keyword sowie frühere Ergebnisse)  gehen beim Neugenerieren der URLs verloren.</strong>                  Dies ist kein Fehler des SEO-CheckUp, sondern wird durch das URL-Addon selbst vorgenommen.
-                  </p>
-                  <p>&nbsp;</p>
-                  <p><strong>Hinweis:</strong><br>
-Die Prüfung wird mit der Liveversion des Artikels durchgeführt, so dass ein geänderter Artikel für eine korrekte Analyse live geschalten werden muss.</p>
-<p>* Fokus-Keyword = der Suchbegriff, auf welchen der jeweilige Artikel optimiert wird/wurde</p>
-<p>&nbsp;</p>
-                    
-                    
-                    
-                    <!-- SEO-CheckUp -->
-                    <a name="seo"></a>
-                  <h3>Bereich &quot;<?php echo $this->i18n('a1544_config'); ?>&quot;:</h3>
-                    <p>                      Über diesen Bereich können grundlegende Einstellungen für die Analysen definiert werden (z.B. Mindestlänge des Seitentitels), als auch die Anzeige des Schnelltestes in der Editieransicht eines Artikels aktiviert werden. Mit zusätzlichen Optionen kann das Ausgabeverhalten der Anzeige in der Sidebar und im <?php echo $this->i18n('a1544_default'); ?> beeinflusst werden.				</p>
-                    <p> Der Schnelltest nutzt  die gleichen Prüfungen wie im Bereich &quot;<?php echo $this->i18n('a1544_default'); ?>&quot; und gibt Auskunft über noch durchzuführende Verbesserungen.</p>
-                    <p><br>
-                    <strong>                    Konfiguration SEO-Prüfungen</strong></p>
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Was macht das Addon?</div></header>
+			<div class="panel-body">
+				<p>SEO-CheckUp prüft Artikel direkt im Backend auf wichtige SEO-Punkte und zeigt als Ergebnis eine Wertung von 0 bis 100 mit konkreten Hinweisen.</p>
+				<p>Geprüft wird die <strong>fertige Seite</strong>, so wie sie ein Besucher oder eine Suchmaschine abruft (inklusive Header, Footer und Quelltext). Deshalb gilt immer die <strong>Liveversion</strong> eines Artikels: Änderungen werden erst nach dem Freigeben der Liveversion sichtbar.</p>
+				<p>Optional kann ein <strong>Fokus-Keyword</strong> (der Suchbegriff, auf den der Artikel optimiert wird) hinterlegt werden. Dann prüft das Addon zusätzlich, wo dieser Begriff vorkommt. Mehrere Begriffe werden mit Leerzeichen getrennt und einzeln bewertet.</p>
+			</div>
+		</div>
 
-                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                      <tr>
-                        <th scope="col">Einstellung</th>
-                        <th scope="col">Erklärung</th>
-                    </tr>
-                      <tr>
-                        <td valign="top"><strong>Prüfungen &amp; Analysen</strong></td>
-                        <td valign="top">Auswahl ob alle Prüfungen oder nur einzelne Gruppen durchgeführt werden sollen</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Content aufbereiten</strong></td>
-                        <td valign="top">Festlegung des zu prüfenden Quellcode-Umfanges  des Contentbereiches (&lt;body&gt;...&lt;/body&gt;).<br>
-                        Des Weiteren kann hier die Hyphenator-Trennung für die Prüfung rückgängig gemacht werden.</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Anzahl Zeichen Seitentitel</strong></td>
-                        <td valign="top">Bereich einer Anzahl von Zeichen  für einen erfolgreichen Test</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Anzahl Zeichen Seitenbeschreibung</strong></td>
-                        <td valign="top">Bereich einer Anzahl von Zeichen  für einen erfolgreichen Test</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Anzahl Wörter Seitentitel</strong></td>
-                        <td valign="top">Minimale Anzahl an Wörtern   für einen erfolgreichen Test</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Anzahl Wörter Seitenbeschreibung</strong></td>
-                        <td valign="top">Minimale Anzahl an Wörtern   für einen erfolgreichen Test</td>
-                      </tr>
-                        <tr>
-                          <td valign="top"><strong>Anzahl Wörter Content</strong></td>
-                          <td valign="top">Minimale Anzahl an Wörtern   für einen erfolgreichen Test</td>
-                        </tr>
-                        <tr>
-                          <td valign="top"><strong>Korrekturabzug Wörter Content</strong></td>
-                          <td valign="top">                          Über den  Korrekturabzug kann die ermittelte Anzahl der gefunden Contentwörter um diesen Wert reduziert werden.</td>
-                        </tr>
-                        <tr>
-                          <td width="200" valign="top"><strong>Anzahl interne Verlinkungen</strong></td>
-                          <td valign="top">Minimale Anzahl von Verlinkungen zu anderen CMS-Artikeln für einen erfolgreichen Test</td>
-                        </tr>
-                        <tr>
-                          <td valign="top"><strong>Länge der URL</strong></td>
-                          <td valign="top">Maximale Anzahl von Zeichen für einen erfolgreichen Test</td>
-                        </tr>
-                        <tr>
-                          <td valign="top"><strong>URL-Verzeichnistiefe</strong></td>
-                          <td valign="top">Maximale Anzahl an Verzeichnisebenen für einen erfolgreichen Test (Beispiel: /de/kategorie/index.html = 2) </td>
-                        </tr>
-                        <tr>
-                          <td valign="top"><strong>Keyword-Dichte (%)</strong></td>
-                          <td valign="top">Bereich in Prozent für einen erfolgreichen Test</td>
-                        </tr>
-                        <tr>
-                          <td valign="top"><strong>Keyword in Offline-Artikeln</strong></td>
-                          <td valign="top">Nutzung des Fokus-Keywords auch in Offline-Artikel prüfen</td>
-                        </tr>
-                  </table>
-                  <p><br>
-                  <strong>                    Konfiguration WDF-Kalkulator</strong></p>
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Sidebar im Artikel</div></header>
+			<div class="panel-body">
+				<p>Beim Bearbeiten eines Artikels zeigt die Sidebar die Wertung, die wichtigsten Hinweise und die Veränderung gegenüber der letzten Prüfung (besser oder schlechter).</p>
+				<dl class="sc-defs">
+					<dt>Beim Öffnen</dt>
+					<dd>Zuerst erscheint das gespeicherte Ergebnis. Nur wenn der Artikel danach geändert wurde oder das Ergebnis veraltet ist, wird live neu geprüft.</dd>
+					<dt>Nach einer Änderung</dt>
+					<dd>Nach dem Speichern eines Blocks prüft das Addon genau einmal (leicht verzögert) und zeigt sofort, ob die Änderung die Wertung verbessert hat.</dd>
+					<dt>Schalter "Automatisch prüfen"</dt>
+					<dd>Pro Benutzer gespeichert. Ist er aus, wird nur per Klick auf den Aktualisieren-Knopf geprüft. Standard ist automatisch.</dd>
+					<dt>Details …</dt>
+					<dd>Öffnet die ausführliche Ansicht (siehe unten).</dd>
+				</dl>
+			</div>
+		</div>
 
-                  <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                      <tr>
-                        <th width="200" scope="col">Einstellung</th>
-                        <th scope="col">Erklärung</th>
-                    </tr>
-                      <tr>
-                        <td valign="top"><strong>Stopwörter</strong></td>
-                        <td valign="top">Zeilenweise Hinterlegung Ihrer gewünschten Stopwörter, welche nicht in die Kalkulation einfließen sollen.<br>
-                          <br>
-                          Hinweis: Bei der Installation des Addons werden bereits erste Stopwörter eingefügt, welche jederzeit geändert werden können.</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Anzahl Wörter in WDF-Übersicht</strong></td>
-                        <td valign="top">Anzahl darzustellender Top-Keywords in der WDF-Übersicht.</td>
-                      </tr>
-                      <tr>
-                        <td valign="top"><strong>Kurze Wörter auslassen</strong></td>
-                        <td valign="top">Kurze Wörter (kleiner 4 Zeichen) aus der WDF-Kalkulation auslassen</td>
-                      </tr>
-                  </table>
-<p>&nbsp;</p>                   
-                    
-                    
-<!-- SEO-CheckUp -->
-                    <a name="faq"></a>
-                    <h3>FAQ:</h3>
-                  
-                    <p class="faq text-danger" data-toggle="collapse" data-target="#f001"><span class="caret"></span> Es wird keine H1-Überschrift gefunden, obwohl diese vorhanden ist.</p>
-                    <div id="f001" class="collapse">Die meisten Webseiten legen Ihre H1-Überschrift im Contentbereich ab.<br>
-                    Wenn sich die H1-Überschrift nun aber z.B. im Header befindet, dann sollte die Option zum Entfernen der &lt;header&gt;-Blöcke in den Einstellungen deaktiviert werden.</div>
-                    
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Detailansicht</div></header>
+			<div class="panel-body">
+				<dl class="sc-defs">
+					<dt>Übersicht</dt><dd>Alle Befunde, geordnet nach Dringlichkeit, mit Erklärung und Verbesserungsvorschlag.</dd>
+					<dt>Inhalt</dt><dd>Überschriften, Wortanzahl, Lesbarkeit (Flesch) und die häufigsten Wörter (WDF). Über "WDF-Liste mit Graph" sehen Sie die Verteilung als Diagramm.</dd>
+					<dt>Technik</dt><dd>Robots/noindex, Canonical, Sprache, Viewport, OpenGraph, strukturierte Daten, Abrufdauer und Größe der Seite.</dd>
+					<dt>Keyword</dt><dd>Wo kommt das Fokus-Keyword vor (Titel, Beschreibung, H1, URL, Text, Bilder)? Nur sichtbar, wenn ein Keyword hinterlegt ist.</dd>
+					<dt>SERP-Vorschau</dt><dd>So erscheint die Seite voraussichtlich bei Google, für Desktop und Mobil. Die Breite von Titel und Beschreibung wird in Pixeln gemessen, weil Google danach kürzt (nicht nach Zeichen). Das Keyword wird fett dargestellt.</dd>
+				</dl>
+			</div>
+		</div>
 
-                    <p class="faq text-danger" data-toggle="collapse" data-target="#f002"><span class="caret"></span> Es wird eine rex_socket Fehlermeldung ausgegeben.</p>
-                    <div id="f002" class="collapse">Diese Meldung erscheint immer dann, wenn ein Fehler beim Abrufen der Liveversion aufgetreten ist. Gründe können z.B. Probleme bei der Erreichbarkeit der Seite sein.<br>
-In den meisten Fällen funktioniert der Abruf nach einer kurzen Zeit wieder wie gewohnt.</div>
-
-
-                    <p class="faq text-danger" data-toggle="collapse" data-target="#f003"><span class="caret"></span> Es werden keine oder falsche Ergebnisse angezeigt, wenn sich die Seite im Wartungsmodus (maintenance) befindet.</p>
-                    <div id="f003" class="collapse">Durch den Wartungsmodus werden alle öffentlichen Anfragen auf eine Wartungsseite umgelenkt. Der Aufruf der tatsächlichen Seite ist daher nicht möglich.<br>
-                    Auch eine Anmeldung im Redaxo-Backend macht da keinen Unterschied, da der Abruf des jeweiligen Artikels über einen eigenen Prozess erfolgt.<br>
-                    Abhilfe schaff hier u.U. die Umgehung  
-                    über die Definition der eigenen IP in den Einstellungen des Wartungsmodus.</div>
-
-
-                    <p class="faq text-danger" data-toggle="collapse" data-target="#f004"><span class="caret"></span> Meine Änderungen in der Arbeitsversion werden nicht berücksichtigt.</p>
-                    <div id="f004" class="collapse">Da der Checkup nur die Liveversion einer Seite prüft, müssen soeben gemachte Änderungen für eine korrekte Prüfung erst Live geschalten werden.</div>
-
-
-
-					<p>&nbsp;</p>
-                    
-                    <h3>Fragen, Wünsche, Probleme?</h3>
-                    Du hast einen Fehler gefunden oder ein nettes Feature parat?<br>
-				Lege ein Issue unter <a href="<?php echo $this->getProperty('supportpage'); ?>" target="_blank"><?php echo $this->getProperty('supportpage'); ?></a> an. 
-                
-                
-                    
-                    <h3>Credits</h3>
-                    WDF-Kalkulator: <a href="https://github.com/rkemmere" target="_blank">Ronny Kemmereit</a>
-                
-                </div>
-            </div>
-
-	  </div>
 	</div>
+
+	<div class="col-lg-6">
+
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Übersicht der Artikel</div></header>
+			<div class="panel-body">
+				<p>Unter "Artikel-CheckUp" sehen Sie alle Artikel mit Wertung, Titel, H1, Wortanzahl und Keyword. Die Liste lässt sich durchsuchen und nach Name oder Wertung sortieren.</p>
+				<dl class="sc-defs">
+					<dt>Einzelprüfung</dt>
+					<dd>Der Aktualisieren-Knopf hinter dem Keyword prüft den einen Artikel.</dd>
+					<dt>Alle prüfen</dt>
+					<dd>Prüft die Artikel nacheinander, immer nur einen gleichzeitig, mit einstellbarer Pause dazwischen. Fortschritt und Restzeit werden angezeigt, "Stopp" bricht ab, bei wiederholten Serverfehlern hält die Prüfung selbst an. Mit "nur ungeprüfte und veraltete" werden aktuelle Ergebnisse übersprungen.</dd>
+					<dt>Doppelte Inhalte</dt>
+					<dd>Zeigt Artikel mit identischem Seitentitel, identischer Beschreibung oder identischer H1. Das geschieht aus den gespeicherten Ergebnissen, ohne neue Abrufe. Offline-Artikel und fehlerhafte Ergebnisse zählen nicht mit.</dd>
+				</dl>
+			</div>
+		</div>
+
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Bewertung</div></header>
+			<div class="panel-body">
+				<p>Jeder Befund hat einen Status:</p>
+				<p>
+					<span class="sc-pill ok">bestanden</span>
+					<span class="sc-pill warn">Hinweis</span>
+					<span class="sc-pill error">Fehler</span>
+					<span class="sc-pill info">Info</span>
+				</p>
+				<p>Bestandene Prüfungen zählen voll, Hinweise halb, Fehler nicht. Reine Informationen (zum Beispiel Abrufdauer oder mehrere H1) fließen nicht in die Wertung ein. Gewertet werden nur die Prüfgruppen, die in den Einstellungen aktiv sind.</p>
+				<p>Geprüft werden unter anderem: Seitentitel und -beschreibung, OpenGraph, URL, Überschriften, Inhalt und Lesbarkeit, Bilder (Alt-Text, Maße, Lazy-Loading), Links (leere oder nichtssagende Linktexte), Keyword-Verteilung und -Dichte, WDF sowie technische Punkte wie noindex, Canonical, Sprache und strukturierte Daten.</p>
+			</div>
+		</div>
+
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Schutz des Servers</div></header>
+			<div class="panel-body">
+				<p>Jede Prüfung ruft die Seite einmal ab. Damit der Server nicht belastet wird, gelten feste Regeln:</p>
+				<ul>
+					<li>Es läuft immer nur ein Abruf gleichzeitig.</li>
+					<li>Derselbe Artikel wird frühestens nach der eingestellten Pause erneut abgerufen.</li>
+					<li>Ein Abruf bricht nach wenigen Sekunden ab. Nach Serverfehlern pausiert die Prüfung automatisch 2, 5 und 10 Minuten.</li>
+					<li>Die abgerufene Adresse kommt immer aus Redaxo, nie aus der Anfrage.</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="panel panel-default">
+			<header class="panel-heading"><div class="panel-title">Häufige Fragen</div></header>
+			<div class="panel-body">
+				<details>
+					<summary>Das Ergebnis passt nicht zu meiner Änderung.</summary>
+					<p>Geprüft wird die Liveversion. Bei einem Artikel mit Arbeitsversion muss diese zuerst als Liveversion freigegeben werden.</p>
+				</details>
+				<details>
+					<summary>Der Artikel wird als "offline" gemeldet.</summary>
+					<p>Offline-Artikel sind für Besucher nicht abrufbar und werden deshalb nicht live geprüft.</p>
+				</details>
+				<details>
+					<summary>"Der Server hat zuletzt nicht geantwortet."</summary>
+					<p>Das Addon hat nach einem Fehler eine Schutzpause eingelegt. Nach der angezeigten Zeit können Sie erneut prüfen. Zeigt sich der Fehler dauerhaft, prüfen Sie, ob die Seite von außen erreichbar ist (Passwortschutz, Wartungsmodus, Firewall).</p>
+				</details>
+				<details>
+					<summary>Wo stelle ich Grenzwerte ein?</summary>
+					<p>Unter "Einstellungen" im Bereich "Grenzwerte": Längen von Titel und Beschreibung, Mindestwortzahl, Anzahl Links, URL-Länge und mehr. Die Pixelgrenzen für die Google-Darstellung stehen ebenfalls dort.</p>
+				</details>
+				<details>
+					<summary>Was passiert mit Ergebnissen aus Version 1.7?</summary>
+					<p>Sie werden nicht übernommen, die Artikel erscheinen als "Noch nicht geprüft". Über "Alle prüfen" lassen sie sich in einem Durchgang neu erfassen. Die Keywords bleiben erhalten.</p>
+				</details>
+			</div>
+		</div>
+
+	</div>
+
+</div>
 </section>

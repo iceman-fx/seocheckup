@@ -10,6 +10,13 @@
 //Variablen deklarieren
 $form_error = 0;
 
+//Schutz vor fremd ausgelösten Anfragen (CSRF)
+$scCsrf = rex_csrf_token::factory('a1544_config');
+if ($func == "save" && isset($_POST['submit']) && !$scCsrf->isValid()):
+	echo rex_view::error('Das Formular ist abgelaufen. Bitte die Seite neu laden und erneut speichern.');
+	$func = '';
+endif;
+
 //Formular dieser Seite verarbeiten
 if ($func == "save" && isset($_POST['submit'])):
 	//Konfig speichern
@@ -18,9 +25,6 @@ if ($func == "save" && isset($_POST['submit'])):
 	$newCfg = array_merge($newCfg, [													//neue Werte der Standardfelder hinzufügen
 		'be_seo'					=> rex_post('be_seo'),
 		'be_seo_opened'				=> rex_post('be_seo_opened'),
-		'be_seo_showchecks'			=> rex_post('be_seo_showchecks'),
-		'be_seo_sidebar_wdf'		=> rex_post('be_seo_sidebar_wdf'),
-		'be_seo_sidebar_snippet'	=> rex_post('be_seo_sidebar_snippet'),
 		'be_seo_sidebar_priority'	=> rex_post('be_seo_sidebar_priority'),
 		'be_seo_offlinekeywords'	=> rex_post('be_seo_offlinekeywords'),
 		'be_seo_offlinearts'		=> rex_post('be_seo_offlinearts'),
@@ -61,10 +65,34 @@ if ($func == "save" && isset($_POST['submit'])):
 		'be_seo_checks_density'		=> rex_post('be_seo_checks_density'),
 		'be_seo_checks_wdf'			=> rex_post('be_seo_checks_wdf'),
 		'be_seo_checks_flesch'		=> rex_post('be_seo_checks_flesch'),
+		'be_seo_checks_technical'	=> rex_post('be_seo_checks_technical'),
+		'be_seo_checks_bolds'		=> rex_post('be_seo_checks_bolds'),
+		'be_seo_title_maxpx'		=> rex_post('be_seo_title_maxpx', 'int'),
+		'be_seo_desc_maxpx'			=> rex_post('be_seo_desc_maxpx', 'int'),
+		'be_seo_desc_lines'			=> rex_post('be_seo_desc_lines', 'int'),
+		'be_seo_min_pause'			=> rex_post('be_seo_min_pause', 'int'),
+		'be_seo_queue_delay'		=> rex_post('be_seo_queue_delay', 'int'),
 		'be_seo_wdf_stopwords'		=> rex_post('be_seo_wdf_stopwords'),
 		'be_seo_wdf_countwords'		=> rex_post('be_seo_wdf_countwords'),
 		'be_seo_wdf_skipshortwords'	=> rex_post('be_seo_wdf_skipshortwords'),
 	]);
+
+	//Schalter nur als "checked" oder leer ablegen, Zahlen auf sinnvolle Bereiche begrenzen
+	foreach ($newCfg as $k => $v):
+		if (strpos($k, 'be_seo') === 0 && !in_array($k, ['be_seo_wdf_stopwords', 'be_seo_checks_selection']) && !is_int($v)):
+			$newCfg[$k] = ($v === 'checked') ? 'checked' : '';
+		endif;
+	endforeach;
+	$newCfg['be_seo_checks_selection'] = ($newCfg['be_seo_checks_selection'] === 'checked') ? 'checked' : 'none';
+	$newCfg['be_seo_wdf_stopwords'] = mb_substr((string) $newCfg['be_seo_wdf_stopwords'], 0, 20000);
+	$limits = ['be_seo_culist_count' => [10, 50], 'be_seo_title_min' => [0, 300], 'be_seo_title_max' => [0, 500], 'be_seo_title_words' => [0, 50], 'be_seo_desc_min' => [0, 500], 'be_seo_desc_max' => [0, 1000], 'be_seo_desc_words' => [0, 99],
+		'be_seo_content_words' => [0, 5000], 'be_seo_content_words_dec' => [0, 9999], 'be_seo_density_max' => [0, 50], 'be_seo_url_max' => [0, 500], 'be_seo_url_depths' => [0, 20], 'be_seo_links' => [0, 99],
+		'be_seo_title_maxpx' => [200, 1200], 'be_seo_desc_maxpx' => [200, 1200], 'be_seo_desc_lines' => [1, 5], 'be_seo_min_pause' => [3, 3600], 'be_seo_queue_delay' => [1, 600], 'be_seo_wdf_countwords' => [10, 30]];
+	foreach ($limits as $k => $range):
+		if (array_key_exists($k, $newCfg)):
+			$newCfg[$k] = max($range[0], min($range[1], intval($newCfg[$k])));
+		endif;
+	endforeach;
 
 	$res = $this->setConfig('config', $newCfg);											//Config speichern (ersetzt komplett die alte Config)
 
@@ -79,507 +107,217 @@ $config = $this->getConfig('config');
 ?>
 
 
+
 <script type="text/javascript">setTimeout(function() { jQuery('.alert-info').fadeOut(); }, 5000);</script>
 
-<form action="index.php?page=<?php echo $page; ?>" method="post" enctype="multipart/form-data">
-<input type="hidden" name="subpage" value="<?php echo $subpage; ?>" />
+<?php
+//kleine Helfer fuer das Markup (Schalter, Zahlenfelder)
+$scToggle = function ($name, $label, $hint = '', $default = false) use ($config) {
+	$on = isset($config[$name]) ? ($config[$name] != '') : $default;
+	return '<div class="checkbox toggle"><label for="'.$name.'"><input type="checkbox" name="'.$name.'" id="'.$name.'" value="checked" '.($on ? 'checked' : '').' /> '.$label.'</label>'.($hint != '' ? '<span class="infoblock">'.$hint.'</span>' : '').'</div>';
+};
+$scNumber = function ($name, $label, $unit, $default, $hint = '', $max = 4) use ($config) {
+	$val = (isset($config[$name]) && $config[$name] !== '') ? intval($config[$name]) : $default;
+	return '<dl class="rex-form-group form-group"><dt><label for="'.$name.'">'.$label.'</label></dt><dd><div class="input-group" style="width:100%"><input type="text" name="'.$name.'" id="'.$name.'" value="'.$val.'" maxlength="'.$max.'" class="form-control" />'.($unit != '' ? '<span class="input-group-addon">'.$unit.'</span>' : '').'</div>'.($hint != '' ? '<span class="infoblock">'.$hint.'</span>' : '').'</dd></dl>';
+};
+$scFoot = '<footer class="panel-footer"><div class="btn-toolbar"><input class="btn btn-save" type="submit" name="submit" title="'.$this->i18n('a1544_save').'" value="'.$this->i18n('a1544_save').'" /></div></footer>';
+?>
+
+<form action="index.php?page=<?php echo rex_escape($page); ?>" method="post" enctype="multipart/form-data">
+<input type="hidden" name="subpage" value="<?php echo rex_escape($subpage); ?>" />
 <input type="hidden" name="func" value="save" />
+<?php echo $scCsrf->getHiddenField(); ?>
 
 <section class="rex-page-section">
-    <div class="panel panel-edit">
-    
-		<header class="panel-heading"><div class="panel-title"><?php echo $this->i18n('a1544_head_config'); ?></div></header>
-        
-		<div class="panel-body">
 
-			<legend><?php echo $this->i18n('a1544_subheader_config1'); ?></legend>
-                 
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo'); ?></label></dt>
-                <dd>
-                    <div class="checkbox toggle">
-                    <label for="be_seo">
-                        <input name="be_seo" type="checkbox" id="be_seo" value="checked" <?php echo @$config['be_seo']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_info'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-             
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_opened'); ?></label></dt>
-                <dd>
-                    <div class="checkbox toggle">
-                    <label for="be_seo_opened">
-                        <input name="be_seo_opened" type="checkbox" id="be_seo_opened" value="checked" <?php echo @$config['be_seo_opened']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_opened_info'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-             
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_sidebar_priority'); ?></label></dt>
-                <dd>
-                    <div class="checkbox toggle">
-                    <label for="be_seo_sidebar_priority">
-                        <input name="be_seo_sidebar_priority" type="checkbox" id="be_seo_sidebar_priority" value="checked" <?php echo @$config['be_seo_sidebar_priority']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_sidebar_priority_info'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_showchecks'); ?></label></dt>
-                <dd>
-                    <div class="radio toggle switch">
-                    <label for="seomode1">
-                        <input name="be_seo_showchecks" type="radio" value="none" id="seomode1" <?php echo (@$config['be_seo_showchecks'] != "checked") ? 'checked' : ''; ?> /> <?php echo $this->i18n('a1544_config_seo_showchecks_info1'); ?>
-                    </label>
-                    <label for="seomode2">
-                        <input name="be_seo_showchecks" type="radio" value="checked" id="seomode2" <?php echo (@$config['be_seo_showchecks'] == "checked") ? 'checked' : ''; ?> /> <?php echo $this->i18n('a1544_config_seo_showchecks_info2'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-            
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_culist_cols'); ?></label></dt>
-                <dd>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_sidebar_wdf">
-                        <input name="be_seo_sidebar_wdf" type="checkbox" id="be_seo_sidebar_wdf" value="checked" <?php echo @$config['be_seo_sidebar_wdf']; ?> /> <?php echo $this->i18n('a1544_config_seo_sidebar_wdf').' '.$this->i18n('a1544_config_seo_culist_checkmustactive'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_sidebar_snippet">
-                        <input name="be_seo_sidebar_snippet" type="checkbox" id="be_seo_sidebar_snippet" value="checked" <?php echo @$config['be_seo_sidebar_snippet']; ?> /> <?php echo $this->i18n('a1544_config_seo_sidebar_snippet'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-            
-
-            <dl class="rex-form-group form-group"><dt></dt></dl>
-            
-            
-			<legend><?php echo $this->i18n('a1544_subheader_config3'); ?></legend>
-
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_culist_count'); ?></label></dt>
-                <dd>
-                    <select size="1" name="be_seo_culist_count" class="form-control" id="be_seo_culist_count">
-                        <?php
-						$config['be_seo_culist_count'] = (@$config['be_seo_culist_count'] == '') ? 25 : intval(@$config['be_seo_culist_count']);		//Fallback zu alten Versionen vor 1.4
-                        for ($i=10; $i<=50; $i=$i+5):
-                            $sel = ($config['be_seo_culist_count'] == $i) ? 'selected' : '';
-                            echo '<option value="'.$i.'" '.$sel.'>'.$i.'</option>';
-                        endfor;
-                        ?>
-                    </select>
-                </dd>
-            </dl>
-
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_offlinearts'); ?></label></dt>
-                <dd>
-                    <div class="checkbox toggle">
-                    <label for="be_seo_offlinearts">
-                        <input name="be_seo_offlinearts" type="checkbox" id="be_seo_offlinearts" value="checked" <?php echo @$config['be_seo_offlinearts']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_offlinearts_info'); ?>
-                    </label>
-                    </div>
-                </dd>
-            </dl>
-            
-            <dl class="rex-form-group form-group">
-                <dt><label for=""><?php echo $this->i18n('a1544_config_seo_culist_cols'); ?></label></dt>
-                <dd>
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_title">
-                        <input name="be_seo_culist_title" type="checkbox" id="be_seo_culist_title" value="checked" <?php echo @$config['be_seo_culist_title']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_title'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_desc">
-                        <input name="be_seo_culist_desc" type="checkbox" id="be_seo_culist_desc" value="checked" <?php echo @$config['be_seo_culist_desc']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_desc'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_h1">
-                        <input name="be_seo_culist_h1" type="checkbox" id="be_seo_culist_h1" value="checked" <?php echo @$config['be_seo_culist_h1']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_h1'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_h2">
-                        <input name="be_seo_culist_h2" type="checkbox" id="be_seo_culist_h2" value="checked" <?php echo @$config['be_seo_culist_h2']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_h2'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_links">
-                        <input name="be_seo_culist_links" type="checkbox" id="be_seo_culist_links" value="checked" <?php echo @$config['be_seo_culist_links']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_links').' '.$this->i18n('a1544_config_seo_culist_checkmustactive'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_words">
-                        <input name="be_seo_culist_words" type="checkbox" id="be_seo_culist_words" value="checked" <?php echo @$config['be_seo_culist_words']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_words'); ?>
-                    </label>
-                    </div>
-
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_wdf">
-                        <input name="be_seo_culist_wdf" type="checkbox" id="be_seo_culist_wdf" value="checked" <?php echo @$config['be_seo_culist_wdf']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_wdf').' '.$this->i18n('a1544_config_seo_culist_checkmustactive'); ?>
-                    </label>
-                    </div>
-
-					<!--	macht nicht viel Sinn und belegt viel Platz
-                    <div class="checkbox toggle">
-                    <label for="be_seo_culist_snippet">
-                        <input name="be_seo_culist_snippet" type="checkbox" id="be_seo_culist_snippet" value="checked" <?php echo @$config['be_seo_culist_snippet']; ?> /> <?php echo $this->i18n('a1544_config_seo_culist_cols_snippet'); ?>
-                    </label>
-                    </div>
-                    -->
-                </dd>
-            </dl>            
-            
-            
-            <dl class="rex-form-group form-group"><dt></dt></dl>
-            
-			<legend><?php echo $this->i18n('a1544_subheader_config2'); ?> &nbsp; (<a class="cur-p" data-toggle="collapse" data-target="#options3"><?php echo $this->i18n('a1544_showbox'); ?></a>)</legend>
-            <div class="collapse" id="options3">                
-                
-                <!-- Auswahl Prüfungen -->
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_checks_selection'); ?></label></dt>
-                    <dd>                    
-                        <div class="radio toggle switch">
-                        <label for="seochecks1">
-                            <input name="be_seo_checks_selection" type="radio" value="none" id="seochecks1" <?php echo (@$config['be_seo_checks_selection'] != "checked") ? 'checked' : ''; ?> data-fid="all" /> <?php echo $this->i18n('a1544_config_seo_checks_selection_info1'); ?>
-                        </label>
-                        <label for="seochecks2">
-                            <input name="be_seo_checks_selection" type="radio" value="checked" id="seochecks2" <?php echo (@$config['be_seo_checks_selection'] == "checked") ? 'checked' : ''; ?> data-fid="individual" /> <?php echo $this->i18n('a1544_config_seo_checks_selection_info2'); ?>
-                        </label>
-                        </div>
-                    </dd>
-                </dl>
-
-
-                <dl class="rex-form-group form-group hiddencontent" id="checks_selection">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_checks_list'); ?></label></dt>
-                    <dd>
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_titledesc">
-                            <input name="be_seo_checks_titledesc" type="checkbox" id="be_seo_checks_titledesc" value="checked" <?php echo @$config['be_seo_checks_titledesc']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_titledesc'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_opengraph">
-                            <input name="be_seo_checks_opengraph" type="checkbox" id="be_seo_checks_opengraph" value="checked" <?php echo @$config['be_seo_checks_opengraph']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_opengraph'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_url">
-                            <input name="be_seo_checks_url" type="checkbox" id="be_seo_checks_url" value="checked" <?php echo @$config['be_seo_checks_url']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_url'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_header">
-                            <input name="be_seo_checks_header" type="checkbox" id="be_seo_checks_header" value="checked" <?php echo @$config['be_seo_checks_header']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_header'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_content">
-                            <input name="be_seo_checks_content" type="checkbox" id="be_seo_checks_content" value="checked" <?php echo @$config['be_seo_checks_content']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_content'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_links">
-                            <input name="be_seo_checks_links" type="checkbox" id="be_seo_checks_links" value="checked" <?php echo @$config['be_seo_checks_links']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_links'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_images">
-                            <input name="be_seo_checks_images" type="checkbox" id="be_seo_checks_images" value="checked" <?php echo @$config['be_seo_checks_images']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_images'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_density">
-                            <input name="be_seo_checks_density" type="checkbox" id="be_seo_checks_density" value="checked" <?php echo @$config['be_seo_checks_density']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_density'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_wdf">
-                            <input name="be_seo_checks_wdf" type="checkbox" id="be_seo_checks_wdf" value="checked" <?php echo @$config['be_seo_checks_wdf']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_wdf'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_checks_flesch">
-                            <input name="be_seo_checks_flesch" type="checkbox" id="be_seo_checks_flesch" value="checked" <?php echo @$config['be_seo_checks_flesch']; ?> /> <?php echo $this->i18n('a1544_config_seo_checks_flesch'); ?>
-                        </label>
-                        </div>
-                    </dd>
-                </dl>
-                
-                            
-                <dl class="rex-form-group form-group"><dt></dt></dl>
-            
-
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_removeblock'); ?></label></dt>
-                    <dd>
-                        <div class="checkbox toggle">
-                        <label for="be_seo_removeblock_header">
-                            <input name="be_seo_removeblock_header" type="checkbox" id="be_seo_removeblock_header" value="checked" <?php echo @$config['be_seo_removeblock_header']; ?> /> <?php echo $this->i18n('a1544_config_seo_removeblock_header'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_removeblock_footer">
-                            <input name="be_seo_removeblock_footer" type="checkbox" id="be_seo_removeblock_footer" value="checked" <?php echo @$config['be_seo_removeblock_footer']; ?> /> <?php echo $this->i18n('a1544_config_seo_removeblock_footer'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_removeblock_nav">
-                            <input name="be_seo_removeblock_nav" type="checkbox" id="be_seo_removeblock_nav" value="checked" <?php echo @$config['be_seo_removeblock_nav']; ?> /> <?php echo $this->i18n('a1544_config_seo_removeblock_nav'); ?>
-                        </label>
-                        </div>
-    
-                        <div class="checkbox toggle">
-                        <label for="be_seo_hyphenator">
-                            <input name="be_seo_hyphenator" type="checkbox" id="be_seo_hyphenator" value="checked" <?php echo @$config['be_seo_hyphenator']; ?> /> <?php echo $this->i18n('a1544_config_seo_hyphenator'); ?>
-                        </label>
-                        </div>
-                    </dd>
-                </dl>
-                
-                
-                <dl class="rex-form-group form-group"><dt></dt></dl>
-                
-                
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_title_min"><?php echo $this->i18n('a1544_config_seo_title_chars'); ?></label></dt>
-                    <dd>
-                        <div class="form_column">
-                            <div class="input-group">                        
-                                <input type="text" size="25" name="be_seo_title_min" id="be_seo_title_min" value="<?php echo @$config['be_seo_title_min']; ?>" maxlength="3" class="form-control" placeholder="min" />
-                            </div>
-                        </div>
-                        
-                        <div class="form_column form_column-spacer">-</div>
-                        
-                        <div class="form_column">
-                            <div class="input-group">
-                                <input type="text" size="25" name="be_seo_title_max" id="be_seo_title_max" value="<?php echo @$config['be_seo_title_max']; ?>" maxlength="3" class="form-control" placeholder="max" />
-                            </div>
-                        </div>
-    
-                    </dd>
-                </dl>
-               
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_desc_min"><?php echo $this->i18n('a1544_config_seo_desc_chars'); ?></label></dt>
-                    <dd>
-                        <div class="form_column">
-                            <div class="input-group">                        
-                                <input type="text" size="25" name="be_seo_desc_min" id="be_seo_desc_min" value="<?php echo @$config['be_seo_desc_min']; ?>" maxlength="3" class="form-control" placeholder="min" />
-                            </div>
-                        </div>
-                        
-                        <div class="form_column form_column-spacer">-</div>
-                        
-                        <div class="form_column">
-                            <div class="input-group">
-                                <input type="text" size="25" name="be_seo_desc_max" id="be_seo_desc_max" value="<?php echo @$config['be_seo_desc_max']; ?>" maxlength="3" class="form-control" placeholder="max" />
-                            </div>
-                        </div>
-    
-                    </dd>
-                </dl>
-                 
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_title_words"><?php echo $this->i18n('a1544_config_seo_title_words'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_title_words" id="be_seo_title_words" value="<?php echo @$config['be_seo_title_words']; ?>" maxlength="2" class="form-control" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_desc_words"><?php echo $this->i18n('a1544_config_seo_desc_words'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_desc_words" id="be_seo_desc_words" value="<?php echo @$config['be_seo_desc_words']; ?>" maxlength="2" class="form-control" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_content_words"><?php echo $this->i18n('a1544_config_seo_content_words'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_content_words" id="be_seo_content_words" value="<?php echo @$config['be_seo_content_words']; ?>" maxlength="3" class="form-control" />
-                    </dd>
-                </dl>
-
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_content_words_dec"><?php echo $this->i18n('a1544_config_seo_content_words_dec'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_content_words_dec" id="be_seo_content_words_dec" value="<?php echo @$config['be_seo_content_words_dec']; ?>" maxlength="4" class="form-control" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_links"><?php echo $this->i18n('a1544_config_seo_links'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_links" id="be_seo_links" value="<?php echo @$config['be_seo_links']; ?>" maxlength="2" class="form-control" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_url_max"><?php echo $this->i18n('a1544_config_seo_url_max'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_url_max" id="be_seo_url_max" value="<?php echo @$config['be_seo_url_max']; ?>" maxlength="3" class="form-control" placeholder="max" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_url_depths"><?php echo $this->i18n('a1544_config_seo_url_depths'); ?></label></dt>
-                    <dd>
-                        <input type="text" size="25" name="be_seo_url_depths" id="be_seo_url_depths" value="<?php echo @$config['be_seo_url_depths']; ?>" maxlength="2" class="form-control" placeholder="max" />
-                    </dd>
-                </dl>
-                
-            
-                <dl class="rex-form-group form-group">
-                    <dt><label for="be_seo_density_min"><?php echo $this->i18n('a1544_config_seo_density_range'); ?></label></dt>
-                    <dd>
-                        <div class="form_column">
-                            <div class="input-group">                        
-                                <input type="text" size="25" name="be_seo_density_min" id="be_seo_density_min" value="<?php echo @$config['be_seo_density_min']; ?>" maxlength="2" class="form-control" placeholder="min" />
-                            </div>
-                        </div>
-                        
-                        <div class="form_column form_column-spacer">-</div>
-                        
-                        <div class="form_column">
-                            <div class="input-group">
-                                <input type="text" size="25" name="be_seo_density_max" id="be_seo_density_max" value="<?php echo @$config['be_seo_density_max']; ?>" maxlength="2" class="form-control" placeholder="max" />
-                            </div>
-                        </div>
-    
-                    </dd>
-                </dl>
-                
-    
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_offlinekeywords'); ?></label></dt>
-                    <dd>
-                        <div class="checkbox toggle">
-                        <label for="be_seo_offlinekeywords">
-                            <input name="be_seo_offlinekeywords" type="checkbox" id="be_seo_offlinekeywords" value="checked" <?php echo @$config['be_seo_offlinekeywords']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_offlinekeywords_info'); ?>
-                        </label>
-                        </div>
-                    </dd>
-                </dl>
-
+<div class="row">
+	<div class="col-lg-6">
+		<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">Sidebar im Artikel</div></header>
+				<div class="panel-body">
+				<?php
+				echo $scToggle('be_seo', $this->i18n('a1544_config_seo_info'));
+				echo $scToggle('be_seo_opened', $this->i18n('a1544_config_seo_opened_info'));
+				echo $scToggle('be_seo_sidebar_priority', $this->i18n('a1544_config_seo_sidebar_priority_info'));
+				?>
+				</div>
+				<?php echo $scFoot; ?>
 			</div>
-            
-            
-            <dl class="rex-form-group form-group"><dt></dt></dl>
-            
-            
-            <!-- Einstellungen WDF -->
-			<legend><?php echo $this->i18n('a1544_subheader_config4'); ?> &nbsp; (<a class="cur-p" data-toggle="collapse" data-target="#options4"><?php echo $this->i18n('a1544_showbox'); ?></a>)</legend>
-            <div class="collapse" id="options4">                
-                
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_wdf_stopwords'); ?></label></dt>
-                    <dd>
-                    	<?php
-						//Stopwords-Basis-Set nach Update auf 1.4 einladen
-						$stopwords = rex_file::get(rex_addon::get($mypage)->getPath('data/stopwords.txt'));
-							$stopwords = trim($stopwords);
-
-						$config['be_seo_wdf_stopwords'] = (!isset($config['be_seo_wdf_stopwords'])) ? $stopwords : $config['be_seo_wdf_stopwords'];
-						?>
-                        <textarea name="be_seo_wdf_stopwords" rows="10" id="be_seo_wdf_stopwords" class="form-control"><?php echo @$config['be_seo_wdf_stopwords']; ?></textarea>
-                        <span class="infoblock"><?php echo rex_i18n::rawmsg('a1544_config_seo_wdf_stopwords_info'); ?></span>
-                    </dd>
-                </dl>
-
-
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_wdf_countwords'); ?></label></dt>
-                    <dd>
-                        <select size="1" name="be_seo_wdf_countwords" class="form-control" id="be_seo_wdf_countwords">
-                        	<?php
-							$config['be_seo_wdf_countwords'] = (@$config['be_seo_wdf_countwords'] == '') ? 20 : intval(@$config['be_seo_wdf_countwords']);		//Fallback zu alten Versionen vor 1.4
-							for ($i=10; $i<=30; $i=$i+10):
-								$sel = (@$config['be_seo_wdf_countwords'] == $i) ? 'selected' : '';
-								echo '<option value="'.$i.'" '.$sel.'>'.$i.'</option>';
-							endfor;
-							?>
-                        </select>
-                    </dd>
-                </dl>
-                
-
-                <dl class="rex-form-group form-group">
-                    <dt><label for=""><?php echo $this->i18n('a1544_config_seo_wdf_skipshortwords'); ?></label></dt>
-                    <dd>
-                        <div class="checkbox toggle">
-                        <label for="be_seo_wdf_skipshortwords">
-                            <input name="be_seo_wdf_skipshortwords" type="checkbox" id="be_seo_wdf_skipshortwords" value="checked" <?php echo @$config['be_seo_wdf_skipshortwords']; ?> /> <?php echo $this->i18n('a1544_yes').', '.$this->i18n('a1544_config_seo_wdf_skipshortwords_info'); ?>
-                        </label>
-                        </div>
-                    </dd>
-                </dl>
-
-			</div>
-            
-        </div>
-        
-        
-		<script type="text/javascript">
-		jQuery('.hiddencontent').hide();
-		
-        $("input[name=be_seo_checks_selection]").click(function(){ 
-			var dst = $(this).attr('data-fid'); 
-			var box = $('#checks_selection');
-			
-			if (dst == 'individual'){ box.show(); } else { box.hide(); }
-		});
-        $("input[name=be_seo_checks_selection]:checked").trigger('click');
-        </script>
-        
-        
-        <footer class="panel-footer">
-        	<div class="rex-form-panel-footer">
-            	<div class="btn-toolbar">
-                	<input class="btn btn-save rex-form-aligned" type="submit" name="submit" title="<?php echo $this->i18n('a1544_save'); ?>" value="<?php echo $this->i18n('a1544_save'); ?>" />
-                </div>
-			</div>
-		</footer>
-        
 	</div>
+	<div class="col-lg-6">
+		<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">Abrufintervalle</div></header>
+				<div class="panel-body">
+				<?php
+				echo $scNumber('be_seo_min_pause', 'Pause zwischen zwei Prüfungen', 'Sek.', 20, 'Mindestabstand, bevor derselbe Artikel erneut live abgerufen wird. Nach Serverfehlern pausiert die Prüfung automatisch 2, 5 und 10 Minuten.');
+				echo $scNumber('be_seo_queue_delay', 'Pause bei "Alle prüfen"', 'Sek.', 2, 'Die Übersicht prüft nur einen Eintrag nach dem anderen. Auf schwachen Servern die Pause erhöhen.', 3);
+				?>
+				</div>
+				<?php echo $scFoot; ?>
+			</div>
+	</div>
+</div>
+
+<dl class="rex-form-group form-group"><dt></dt></dl>
+
+<div class="panel panel-success">
+	<header class="panel-heading"><div class="panel-title">Übersicht und Prüfungen</div></header>
+	<div class="panel-body">
+		<div class="row">
+			<div class="col-lg-6">
+				<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">Übersicht</div></header>
+				<div class="panel-body">
+				<dl class="rex-form-group form-group">
+					<dt><label for="be_seo_culist_count"><?php echo $this->i18n('a1544_config_seo_culist_count'); ?></label></dt>
+					<dd>
+						<select size="1" name="be_seo_culist_count" class="form-control" id="be_seo_culist_count" style="max-width:120px">
+						<?php
+						$cnt = (@$config['be_seo_culist_count'] == '') ? 25 : intval(@$config['be_seo_culist_count']);
+						for ($i=10; $i<=50; $i=$i+5): echo '<option value="'.$i.'" '.(($cnt == $i) ? 'selected' : '').'>'.$i.'</option>'; endfor;
+						?>
+						</select>
+					</dd>
+				</dl>
+				<?php
+				echo $scToggle('be_seo_offlinearts', $this->i18n('a1544_config_seo_offlinearts_info'));
+				echo $scToggle('be_seo_offlinekeywords', $this->i18n('a1544_config_seo_offlinekeywords_info'));
+				?>
+				<h4 class="gb-config-subhead">Angezeigte Spalten</h4>
+				<?php
+				echo $scToggle('be_seo_culist_title', $this->i18n('a1544_config_seo_culist_cols_title'));
+				echo $scToggle('be_seo_culist_desc', $this->i18n('a1544_config_seo_culist_cols_desc'));
+				echo $scToggle('be_seo_culist_h1', $this->i18n('a1544_config_seo_culist_cols_h1'));
+				echo $scToggle('be_seo_culist_h2', $this->i18n('a1544_config_seo_culist_cols_h2'));
+				echo $scToggle('be_seo_culist_links', $this->i18n('a1544_config_seo_culist_cols_links').' '.$this->i18n('a1544_config_seo_culist_checkmustactive'));
+				echo $scToggle('be_seo_culist_words', $this->i18n('a1544_config_seo_culist_cols_words'));
+				echo $scToggle('be_seo_culist_wdf', $this->i18n('a1544_config_seo_culist_cols_wdf').' '.$this->i18n('a1544_config_seo_culist_checkmustactive'));
+				?>
+				</div>
+			</div>
+			</div>
+			<div class="col-lg-6">
+				<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">Prüfungen</div></header>
+				<div class="panel-body">
+				<dl class="rex-form-group form-group">
+					<dt><label for=""><?php echo $this->i18n('a1544_config_seo_checks_selection'); ?></label></dt>
+					<dd>
+						<div class="radio toggle switch">
+							<label for="seochecks1"><input name="be_seo_checks_selection" type="radio" value="none" id="seochecks1" <?php echo (@$config['be_seo_checks_selection'] != "checked") ? 'checked' : ''; ?> data-fid="all" /> <?php echo $this->i18n('a1544_config_seo_checks_selection_info1'); ?></label>
+							<label for="seochecks2"><input name="be_seo_checks_selection" type="radio" value="checked" id="seochecks2" <?php echo (@$config['be_seo_checks_selection'] == "checked") ? 'checked' : ''; ?> data-fid="individual" /> <?php echo $this->i18n('a1544_config_seo_checks_selection_info2'); ?></label>
+						</div>
+					</dd>
+				</dl>
+				<div class="hiddencontent" id="checks_selection">
+					<?php
+					echo $scToggle('be_seo_checks_titledesc', $this->i18n('a1544_config_seo_checks_titledesc'));
+					echo $scToggle('be_seo_checks_opengraph', $this->i18n('a1544_config_seo_checks_opengraph'));
+					echo $scToggle('be_seo_checks_url', $this->i18n('a1544_config_seo_checks_url'));
+					echo $scToggle('be_seo_checks_header', $this->i18n('a1544_config_seo_checks_header'));
+					echo $scToggle('be_seo_checks_content', $this->i18n('a1544_config_seo_checks_content'));
+					echo $scToggle('be_seo_checks_links', $this->i18n('a1544_config_seo_checks_links'));
+					echo $scToggle('be_seo_checks_images', $this->i18n('a1544_config_seo_checks_images'));
+					echo $scToggle('be_seo_checks_density', $this->i18n('a1544_config_seo_checks_density'));
+					echo $scToggle('be_seo_checks_wdf', $this->i18n('a1544_config_seo_checks_wdf'));
+					echo $scToggle('be_seo_checks_technical', 'Technik (noindex, Canonical, Sprache, Viewport, strukturierte Daten)', '', true);
+					echo $scToggle('be_seo_checks_bolds', 'Hervorhebungen (bold/strong)', '', true);
+					echo $scToggle('be_seo_checks_flesch', $this->i18n('a1544_config_seo_checks_flesch'));
+					?>
+				</div>
+				<h4 class="gb-config-subhead">Seite beim Prüfen bereinigen</h4>
+				<?php
+				echo $scToggle('be_seo_removeblock_header', $this->i18n('a1544_config_seo_removeblock_header'));
+				echo $scToggle('be_seo_removeblock_footer', $this->i18n('a1544_config_seo_removeblock_footer'));
+				echo $scToggle('be_seo_removeblock_nav', $this->i18n('a1544_config_seo_removeblock_nav'));
+				echo $scToggle('be_seo_hyphenator', $this->i18n('a1544_config_seo_hyphenator'));
+				?>
+				</div>
+			</div>
+			</div>
+		</div>
+	</div>
+	<footer class="panel-footer">
+		<div class="btn-toolbar">
+			<?php echo '<input class="btn btn-save" type="submit" name="submit" title="'.$this->i18n('a1544_save').'" value="'.$this->i18n('a1544_save').'" />'; ?>
+		</div>
+	</footer>
+</div>
+
+<dl class="rex-form-group form-group"><dt></dt></dl>
+
+<div class="panel panel-success">
+	<header class="panel-heading"><div class="panel-title">Vorgaben WDF &amp; Grenzwerte</div></header>
+	<div class="panel-body">
+		<div class="row">
+			<div class="col-lg-6">
+				<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">WDF (Wortverteilung)</div></header>
+				<div class="panel-body">
+				<dl class="rex-form-group form-group">
+					<dt><label for="be_seo_wdf_stopwords"><?php echo $this->i18n('a1544_config_seo_wdf_stopwords'); ?></label></dt>
+					<dd>
+						<?php
+						$stopwords = trim((string) rex_file::get(rex_addon::get($mypage)->getPath('data/stopwords.txt')));
+						$swVal = (!isset($config['be_seo_wdf_stopwords'])) ? $stopwords : $config['be_seo_wdf_stopwords'];
+						?>
+						<textarea name="be_seo_wdf_stopwords" rows="8" id="be_seo_wdf_stopwords" class="form-control"><?php echo $swVal; ?></textarea>
+						<span class="infoblock"><?php echo rex_i18n::rawmsg('a1544_config_seo_wdf_stopwords_info'); ?></span>
+					</dd>
+				</dl>
+				<dl class="rex-form-group form-group">
+					<dt><label for="be_seo_wdf_countwords"><?php echo $this->i18n('a1544_config_seo_wdf_countwords'); ?></label></dt>
+					<dd>
+						<select size="1" name="be_seo_wdf_countwords" class="form-control" id="be_seo_wdf_countwords" style="max-width:120px">
+						<?php
+						$wc = (@$config['be_seo_wdf_countwords'] == '') ? 20 : intval(@$config['be_seo_wdf_countwords']);
+						for ($i=10; $i<=30; $i=$i+10): echo '<option value="'.$i.'" '.(($wc == $i) ? 'selected' : '').'>'.$i.'</option>'; endfor;
+						?>
+						</select>
+					</dd>
+				</dl>
+				<?php echo $scToggle('be_seo_wdf_skipshortwords', $this->i18n('a1544_config_seo_wdf_skipshortwords_info')); ?>
+				</div>
+			</div>
+			</div>
+			<div class="col-lg-6">
+				<div class="panel panel-default">
+				<header class="panel-heading"><div class="panel-title">Grenzwerte</div></header>
+				<div class="panel-body">
+				<?php
+				echo $scNumber('be_seo_title_maxpx', 'Seitentitel: Breite in der Suche', 'px max.', 600, 'Google kürzt nach Breite in Pixeln, nicht nach Zeichen.');
+				echo $scNumber('be_seo_desc_maxpx', 'Beschreibung: Breite je Zeile', 'px', 600);
+				echo $scNumber('be_seo_desc_lines', 'Beschreibung: Zeilen', 'Zeilen', 2, '', 1);
+				echo $scNumber('be_seo_title_min', 'Seitentitel: Mindestlänge', 'Zeichen', 50, '', 3);
+				echo $scNumber('be_seo_desc_min', 'Beschreibung: Mindestlänge', 'Zeichen', 130, '', 3);
+				echo $scNumber('be_seo_title_words', $this->i18n('a1544_config_seo_title_words'), 'Wörter', 0, '', 2);
+				echo $scNumber('be_seo_desc_words', $this->i18n('a1544_config_seo_desc_words'), 'Wörter', 0, '', 2);
+				echo $scNumber('be_seo_content_words', $this->i18n('a1544_config_seo_content_words'), 'Wörter', 300, '', 4);
+				echo $scNumber('be_seo_links', $this->i18n('a1544_config_seo_links'), 'Links', 3, '', 2);
+				echo $scNumber('be_seo_url_max', $this->i18n('a1544_config_seo_url_max'), 'Zeichen', 55, '', 3);
+				echo $scNumber('be_seo_url_depths', $this->i18n('a1544_config_seo_url_depths'), 'Ebenen', 3, '', 2);
+				echo $scNumber('be_seo_density_max', 'Keyword-Dichte: Warnung ab', '%', 4, 'Nur eine Warnung bei zu hoher Dichte.', 2);
+				?>
+				</div>
+			</div>
+			</div>
+		</div>
+	</div>
+	<footer class="panel-footer">
+		<div class="btn-toolbar">
+			<?php echo '<input class="btn btn-save" type="submit" name="submit" title="'.$this->i18n('a1544_save').'" value="'.$this->i18n('a1544_save').'" />'; ?>
+		</div>
+	</footer>
+</div>
+
 </section>
 
 </form>
+
+<script type="text/javascript">
+jQuery('.hiddencontent').hide();
+$("input[name=be_seo_checks_selection]").click(function(){
+	if ($(this).attr('data-fid') == 'individual') { $('#checks_selection').show(); } else { $('#checks_selection').hide(); }
+});
+$("input[name=be_seo_checks_selection]:checked").trigger('click');
+</script>

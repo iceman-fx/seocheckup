@@ -90,52 +90,43 @@ if (rex::isBackend() && rex::getUser()):
 			unset($page['subpages']['urlcheckup']);
 		endif;
 		
+	
+	
 	$this->setProperty('page', $page);
-	
-	
-	//AJAX anbinden
-	$ajaxPages = array('load-articlelist', 'load-urllist');
-		if (rex_be_controller::getCurrentPagePart(1) == $mypage && in_array(rex_request('subpage', 'string'), $ajaxPages)):
-			rex_extension::register('OUTPUT_FILTER', 'aFM_bindAjax');
-		endif;	
-	
-	
-	//SEO-CheckUp einbinden
-	require_once(rex_path::addon($mypage)."/functions/functions_be_seo.inc.php");
-	
-	rex_view::addCssFile($this->getAssetsUrl('style.css'));
-	if ($a1544_darkmode) { rex_view::addCssFile($this->getAssetsUrl('style-darkmode.css')); }
-	
-	rex_view::addJsFile($this->getAssetsUrl('script.js'));
-	rex_view::addCssFile($this->getAssetsUrl('chartjs/Chart.min.css'));
-	rex_view::addJsFile($this->getAssetsUrl('chartjs/Chart.min.js'));
-	
-	rex_extension::register('OUTPUT_FILTER', 'a1544_seocuJS');
 
+
+	//Assets
+	$currentPage = rex_be_controller::getCurrentPage();
+	if (strpos($currentPage, 'content/') === 0 || strpos($currentPage, $mypage) === 0):
+		$av = '?v='.$this->getVersion().'-'.@filemtime($this->getAssetsPath('seocheckup.js'));		//Versionsparameter: nach einem Update laedt der Browser die neuen Dateien
+			rex_view::addCssFile($this->getAssetsUrl('seocheckup.css').$av);
+		rex_view::addJsFile($this->getAssetsUrl('seocheckup.js').$av);
+	endif;
+	if (strpos($currentPage, $mypage) === 0):
+		rex_view::addCssFile($this->getAssetsUrl('style.css').$av);
+		if ($a1544_darkmode) { rex_view::addCssFile($this->getAssetsUrl('style-darkmode.css').$av); }
+		rex_view::addJsFile($this->getAssetsUrl('seocheckup-list.js').$av);
+	endif;
+
+
+	//SEO-CheckUp in der Sidebar des Artikels
 	if (@$config['be_seo'] == "checked"):
-		//Sidebar-CheckUp
 		rex_extension::register('PACKAGES_INCLUDED', function($ep){
 			global $a1544_mypage;
 			$config = rex_addon::get($a1544_mypage)->getConfig('config');
-			
-			if (@$config['be_seo_sidebar_priority'] == "checked"):
-				rex_extension::register('STRUCTURE_CONTENT_SIDEBAR', 'a1544_showSEO', rex_extension::LATE);
-			else:
-				rex_extension::register('STRUCTURE_CONTENT_SIDEBAR', 'a1544_showSEO', rex_extension::EARLY);
-			endif;
-			
-			//bei Contentänderung Info über URL bereitstellen
-			foreach(array("SLICE_ADDED", "SLICE_DELETED", "SLICE_UPDATED") as $e):
-				rex_extension::register($e, function($ep){ 
-					$op = $ep->getSubject(); 
-					$cnt = "<script>seocu_articlechanged = true;</script>"; 
-					
-					return $op.$cnt; }, rex_extension::EARLY);
+			$prio = (@$config['be_seo_sidebar_priority'] == "checked") ? rex_extension::LATE : rex_extension::EARLY;
+			rex_extension::register('STRUCTURE_CONTENT_SIDEBAR', array('IcemanFx\\Seocheckup\\Rex5\\Sidebar', 'render'), $prio);
+
+			//nach Änderungen am Content meldet die Seite dem Panel, dass neu geprüft werden soll
+			foreach (array("SLICE_ADDED", "SLICE_DELETED", "SLICE_UPDATED", "SLICE_MOVE") as $e):
+				rex_extension::register($e, function($ep){
+					return $ep->getSubject()."<script>window.seocuChanged = true;</script>";
+				}, rex_extension::EARLY);
 			endforeach;
 		}, rex_extension::LATE);
 	endif;
-
 endif;
+
 
 //Frontendfunktionen
 if (!rex::isBackend()):

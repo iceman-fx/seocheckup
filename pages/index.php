@@ -18,7 +18,7 @@ $subpage = rex_be_controller::getCurrentPagePart(2);												//Subpages werde
 	$tmp = rex_request('subpage', 'string');
 	$subpage = (!empty($tmp)) ? $tmp : $subpage;
 $subpage2 = rex_be_controller::getCurrentPagePart(3);												//2. Unterebene = dritter Teil des page-Parameters
-	$subpage2 = (!empty($subpage2)) ? preg_replace("/.*-([0-9])$/i", "$1", $subpage2) : '';
+	$subpage2 = (!empty($subpage2)) ? preg_replace("/.*-([0-9]+)$/i", "$1", $subpage2) : '';
 
 $func = rex_request('func', 'string');
 
@@ -197,14 +197,6 @@ function loadAJAX(params, dst, paramNav)
 <?php
 //Unterseite einbinden
 switch($subpage):
-	case "load-articlelist":	//AJAX Loader : Default-Liste (Artikel)
-								require_once("ajax.load-articlelist.inc.php");
-								break;
-
-	case "load-urllist":		//AJAX Loader : URL-Addon-Liste
-								require_once("ajax.load-urllist.inc.php");
-								break;
-
 	case "urlcheckup":			//URL-Addon-Checkup
 								require_once("urlcheckup.inc.php");
 								break;				

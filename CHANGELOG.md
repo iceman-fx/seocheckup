@@ -3,6 +3,17 @@ SEO-CheckUp
 
 Changelog
 ---------
+<b>Version 1.8.0</b>
+- Neuer Aufbau mit Klassen (lib/): Abruf, Auswertung, einzelne Prüfgruppen und Speicherung getrennt; das Ergebnis liegt als JSON in der Datenbank (kein `serialize` mehr). Gespeicherte Ergebnisse von 1.7 werden beim nächsten Prüfen ersetzt.
+- Sidebar: zeigt zuerst das gespeicherte Ergebnis, prüft live nur bei Änderung des Artikels, veraltetem Stand oder per Klick (nicht mehr bei jedem Öffnen und jedem Neuladen). Schalter "Automatisch prüfen" je Benutzer. Anzeige "besser/schlechter" gegenüber der letzten Prüfung.
+- Schutz des Servers: nur ein Abruf gleichzeitig, Pause je Artikel, Zeitlimit, Pause nach Fehlern; die abgerufene Adresse kommt nie aus der Anfrage.
+- Detailansicht mit Reitern; SERP-Vorschau mit echter Pixelbreite (Desktop/Mobil); WDF-Liste mit Graph ohne Chart.js.
+- Übersicht: Liste wird per API geladen, "Alle prüfen" arbeitet als Warteschlange (einzeln, mit Pause, Stopp und Fortschritt, hält bei Serverproblemen an), Auswertung doppelter Titel/Beschreibungen/H1.
+- Neue Prüfungen: noindex/robots (Meta und Header), Canonical, Sprache (lang/hreflang), Viewport, OpenGraph-Bild, strukturierte Daten (JSON-LD), Bildmaße, Linktexte; Abrufdauer und Größe als Information.
+- Länge von Titel und Beschreibung wird in Pixeln gemessen (Zeichenwerte nur noch als Mindestlänge); Mehrfach-H1, Keyword-Dichte (nur Warnung bei zu hoch) und URL-Länge/-Tiefe sind nur Hinweise.
+- Sicherheit: Einstellungen mit CSRF-Schutz und Werteprüfung; die abgerufene Adresse nutzt den in REDAXO hinterlegten Server (nicht den Host-Header der Anfrage); Ausgaben im Backend durchgehend maskiert; sehr große Ergebnisse werden verkleinert gespeichert; unerwartete Fehler bei der Auswertung werden abgefangen.
+- Voraussetzung: PHP 7.4 oder neuer.
+
 <b>Version 1.7.0</b>
 - Bugfixing (Scrolling des Modalfenster war nicht mehr möglich; fehlerhafte Übersetzung)
 
