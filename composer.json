@@ -1,0 +1,35 @@
+{
+    "name": "icemanfx/seocheckup",
+    "version": "2.0.0-beta.1",
+    "description": "SEO-CheckUp: Analyse wichtiger SEO-Kriterien der Livedaten eines Artikels, in der Sidebar und als Übersicht, für REDAXO 6",
+    "type": "redaxo-addon",
+    "keywords": [
+        "redaxo",
+        "redaxo-addon",
+        "seo",
+        "seocheckup"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Falko Müller"
+        }
+    ],
+    "support": {
+        "source": "https://github.com/iceman-fx/seocheckup"
+    },
+    "require": {
+        "php": "^8.5",
+        "redaxo/core": "^6.0@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "IcemanFx\\Seocheckup\\": "src/"
+        }
+    },
+    "extra": {
+        "redaxo": {
+            "addon-class": "IcemanFx\\Seocheckup\\SeocheckupAddon"
+        }
+    }
+}
